@@ -50,3 +50,9 @@ The rolling login guide broadly describes local users as administrative; the rev
 
 - [Python 3.11 command-line options](https://docs.python.org/3.11/using/cmdline.html) document `-B` for disabling import-time bytecode writes and `-I` for isolated execution. The launcher uses both; the entry point also sets `sys.dont_write_bytecode` before local imports.
 - [Python compileall](https://docs.python.org/3.11/library/compileall.html) documents explicit bytecode-cache generation. The verification guide instead uses an in-memory `compile()` syntax checker, so it does not require write access to source/cache directories.
+
+## Login inventory
+
+- [GNU Coreutils: who](https://www.gnu.org/software/coreutils/manual/html_node/who-invocation.html) describes login accounting and `-u` output, including the login process ID. The adapter merges these records even when logind returns a nonempty but incomplete list.
+- [systemd pam_systemd](https://www.freedesktop.org/software/systemd/man/257/pam_systemd.html) documents PAM session registration with logind. utmp and logind are distinct evidence sources; their inventories can differ.
+- [Linux man-pages: proc_pid_stat](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html) defines parent/session IDs, controlling terminal and process start time. The probe uses these fields for ancestry and process identity; unregistered fallback entries are never sent to automatic termination.

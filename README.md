@@ -1,4 +1,4 @@
-# First30 VyOS Toolkit 0.2.1
+# First30 VyOS Toolkit 0.2.2
 
 An interactive administration toolkit for **installed VyOS Stream and rolling builds with compatible native APIs**, including the `2026.03` version format. It provides an opening audit, protected recovery backups, local password rotation, selective session termination, selected service restarts, TCP checks, timed management restrictions, and a report viewer. Output defaults to readable tables.
 
@@ -14,7 +14,8 @@ The shell launcher uses the router's native Python 3 installation, standard-libr
 | `lib/vy_start.py` | Isolated Python entry point and error handling |
 | `lib/common.py` | Tables, native hash checks, private storage and locking |
 | `lib/compat.py` | Non-mutating API/command probes and archive compatibility |
-| `lib/native.py` | VyOS configuration, OS, service and logind adapter |
+| `lib/native.py` | VyOS configuration, OS, service and session adapter |
+| `lib/sessions.py` | Merged logind/utmp inventory and process identity checks |
 | `lib/toolkit.py` | Tools, command parser, menu, transaction journal |
 | `HELP.txt` | Offline command reference |
 | `docs/VALIDATION.md` | Automated coverage and VM smoke test |
@@ -163,7 +164,17 @@ sudo bash ./vy-start.sh service-restart --service ssh
 sudo bash ./vy-start.sh service-restart --service ssh --apply
 ```
 
-Use IDs and keys from your actual inventory. Termination uses `loginctl terminate-session` for selected logind sessions after checking their identity again. The operator's session is protected. If it cannot identify that session or the target changes identity, it refuses. `--others` selects other sessions with a terminal. Untracked processes, scheduled tasks and SSH forwarding without a recognized session need separate inspection; this is not a blanket UID kill.
+Menu 4 and `sessions` combine `loginctl` records with `who -u` (utmp), even when `loginctl` succeeds but omits a login. Entries are matched by terminal, login name and UID. Both password and key logins are included when recorded by either source; authentication method is not inferred. The current process ancestry can identify the operator's SSH login when accounting records are absent, including when `sudo` creates a different pseudo-terminal.
+
+| Field | Meaning |
+|---|---|
+| `id` | Native logind ID, or a listing-only `utmp-PID` / `proc-PID` ID |
+| `detection` | Accounting sources that supplied the entry |
+| `current` | Operator's login, protected from termination |
+| `terminable` | Whether a live native logind target was identified; current protection still applies |
+| `review` | Explanation for an entry that is listing-only |
+
+Use IDs and keys from your actual inventory. Termination uses `loginctl terminate-session` for selected registered sessions after rechecking the target's leader PID, process start time and session identity. Fallback entries remain visible but cannot be automatically terminated. If the operator cannot be identified or the target changes identity, termination refuses. `--others` selects other entries with a terminal; a selection containing any listing-only entry is refused before terminating anything. Select eligible registered IDs explicitly in that case. Untracked processes, scheduled tasks and SSH forwarding without a recognized session need separate inspection. This inventory does not scan every process on the router.
 
 Native restarts are implemented for configured SSH, DNS forwarding, DHCPv4, DHCPv6 and SNMP services in the default VRF. The service must be enabled and one supported systemd unit unambiguously loaded. Both `isc-kea-dhcp*-server` and `kea-dhcp*-server` naming variants are detected; SSH aliases are deduplicated by canonical unit ID. Multiple distinct loaded candidates require manual review. Inventory is limited to supported keys; a missing key is not proof that a daemon is absent. The restart command verifies that the target reports active, then you must check the application from a client. SSH restart can interrupt access; DNS/DHCP restart can affect clients. Services are selected individually rather than restarted together.
 

@@ -1,4 +1,4 @@
-First30 VyOS Toolkit 0.2.1
+First30 VyOS Toolkit 0.2.2
 Compatibility: installed VyOS Stream/rolling; native API and command checks.
 There is no exact-version gate. Includes 2026.03 Stream regression fixtures and
 source/API profiles for the latest reviewed rolling build plus ten predecessors.
@@ -62,6 +62,14 @@ configured/OS hashes are rotated. OS-only accounts, operator-only accounts,
 key-only accounts without a configured hash, and mismatched hashes require review.
 The configured operator role and actual OS privileged groups are both checked.
 Password changes do not revoke existing SSH keys or sessions.
+
+Session inventory merges loginctl and who -u, and follows process ancestry to
+identify the current SSH login through sudo. Check detection/current/terminable.
+utmp-PID and proc-PID entries are listing-only, not automatic termination targets.
+Termination rechecks registered logind identities and protects the operator.
+An --others selection containing a listing-only entry refuses before ending any
+session; select eligible native IDs explicitly instead. Authentication method
+is not filtered or inferred. This is not a complete scan of untracked processes.
 
 Management --apply IMMEDIATELY enforces a native confirmed-commit trial. First run
 rollback-mode --console-ready --apply to select reload recovery and retain at least

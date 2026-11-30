@@ -5,7 +5,6 @@ import contextlib
 import copy
 import grp
 import hashlib
-import ipaddress
 import importlib
 import json
 import os
@@ -20,6 +19,7 @@ import time
 
 from common import ToolError, digest, get
 from compat import capability_report, revision_tree
+from sessions import ProcessProbe, merge_inventory
 
 SERVICES = {
     "ssh": (["service", "ssh"], ["restart", "ssh"], "ssh.service"),
@@ -373,53 +373,10 @@ class Native:
             raise ToolError("Restart attempted, but the service does not report active. Inspect native status and client availability.")
         return status
 
-    def ancestors(self):
-        result, pid = set(), os.getpid()
-        while pid > 0 and pid not in result:
-            result.add(pid)
-            try:
-                text = Path(f"/proc/{pid}/stat").read_text()
-                pid = int(text[text.rfind(")") + 2:].split()[1])
-            except (OSError, ValueError, IndexError):
-                break
-        return result
-
-    def ssh_connection(self):
-        # sudo can clear SSH_CONNECTION. Read only that named entry from ancestors;
-        # never return or log the rest of their environment.
-        pid, visited = os.getpid(), set()
-        while pid > 1 and pid not in visited:
-            visited.add(pid)
-            try:
-                content = Path(f"/proc/{pid}/environ").read_bytes()
-                for entry in content.split(b"\0"):
-                    if entry.startswith(b"SSH_CONNECTION="):
-                        parts = entry.split(b"=", 1)[1].decode().split()
-                        if len(parts) == 4:
-                            ipaddress.ip_address(parts[0])
-                            ipaddress.ip_address(parts[2])
-                            if all(1 <= int(parts[i]) <= 65535 for i in (1, 3)):
-                                return " ".join(parts)
-                text = Path(f"/proc/{pid}/stat").read_text()
-                pid = int(text[text.rfind(")") + 2:].split()[1])
-            except (OSError, ValueError, UnicodeError, IndexError):
-                break
-        return None
-
     def sessions(self):
-        result = self.run(["/usr/bin/loginctl", "list-sessions", "--no-legend", "--no-pager"])
-        identifiers = [line.split()[0] for line in result.stdout.splitlines() if line.split()]
-        try:
-            terminal_fd = os.open("/dev/tty", os.O_RDONLY | os.O_CLOEXEC)
-            try:
-                tty = os.ttyname(terminal_fd)
-            finally:
-                os.close(terminal_fd)
-        except OSError:
-            tty = ""
-        tty = tty.removeprefix("/dev/")
-        ancestors = self.ancestors()
-        rows = []
+        result = self.run(["/usr/bin/loginctl", "list-sessions", "--no-legend", "--no-pager"], required=False)
+        identifiers = [line.split()[0] for line in result.stdout.splitlines() if line.split()] if result and result.returncode == 0 else []
+        registered = []
         for identifier in identifiers:
             if not re.fullmatch(r"[A-Za-z0-9]+", identifier):
                 continue
@@ -428,22 +385,19 @@ class Native:
             if not details or details.returncode:
                 continue
             values = dict(line.split("=", 1) for line in details.stdout.splitlines() if "=" in line)
-            if not values.get("Leader", "").isdigit():
+            if values.get("Id") != identifier:
                 continue
-            leader = int(values["Leader"])
-            try:
-                content = Path(f"/proc/{leader}/stat").read_text()
-                start = content[content.rfind(")") + 2:].split()[19]
-            except (OSError, IndexError):
-                continue
-            current = leader in ancestors or bool(tty and values.get("TTY") == tty)
-            rows.append({"id": identifier, "user": values.get("Name", "?"),
-                "tty": values.get("TTY", ""), "remote": values.get("Remote") == "yes",
-                "source": values.get("RemoteHost", ""), "current": current,
-                "connection": self.ssh_connection() if current else None,
-                "fingerprint": digest({"id": identifier, "uid": values.get("User"),
-                    "leader": leader, "start": start, "timestamp": values.get("TimestampMonotonic")})})
-        return rows
+            registered.append(values)
+        who = self.run(["/usr/bin/who", "-u"], required=False)
+        who_text = who.stdout if who and who.returncode == 0 else ""
+        if not registered and not who_text and (result is None or result.returncode):
+            # Current SSH ancestry is still useful even without either accounting backend.
+            probe = ProcessProbe()
+            rows = merge_inventory([], "", probe, os.getpid())
+            if not rows:
+                raise ToolError("Login accounting is unavailable and no current SSH ancestry could be identified.")
+            return rows
+        return merge_inventory(registered, who_text, ProcessProbe(), os.getpid())
 
     def terminate(self, selected):
         self.require("session_termination")
@@ -453,6 +407,8 @@ class Native:
         current = next((r for r in rows if r["id"] == selected["id"]), None)
         if not current or current["current"] or current["fingerprint"] != selected["fingerprint"]:
             raise ToolError("Session disappeared, changed identity, or is the operator's session.")
+        if not current.get("terminable", False) or current.get("backend") != "logind":
+            raise ToolError("This session was detected through fallback accounting only; automatic termination is refused.")
         self.run(["/usr/bin/loginctl", "terminate-session", current["id"]])
 
     def network(self):

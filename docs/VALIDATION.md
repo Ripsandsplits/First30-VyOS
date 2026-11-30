@@ -12,7 +12,8 @@ The implementation has automated tests on Linux using simulated router state and
 | Accounts | Built-in and supplied default checks, operator roles and actual sudo membership, locked/disabled/expired exclusion, OS-only and key-only exclusions, hash consistency, explicit-user validation |
 | Password entry | New-password confirmation and length, local crypt verification, no plaintext in report/journal, real PTY echo suppression for supplied default, clear/exit behavior |
 | Management | Both IP families, preserved NAT/existing input rules, no new unconditional allow bypass, safe head-rule numbering, timer/boot/archive/config checks, fresh session and SSH tuple, native rollback observation, confirm-save recovery |
-| Sessions/services | Operator protection, selective termination, preview/apply, loaded service unit variants and aliases, state verification, missing-capability/HA/remote-auth refusal |
+| Sessions | Two utmp logins with only one logind entry, UID 1002, deduplication, sudo pseudo-terminals, accounting failure, SSH ancestry fallback, missing leaders, PID reuse, current protection and fallback termination refusal before partial batches |
+| Services | Selective restart, preview/apply, loaded service unit variants and aliases, state verification, missing-capability/HA/remote-auth refusal |
 | Build compatibility | No exact-version gate; 11 reviewed upstream source profiles, Stream format, read/write capability separation, changed/missing signatures, legacy archive API, real Native.change boundary fixture across 12 version labels |
 | Reports/storage | JSON/JSONL read-only formatting, sensitive-backup exclusion, root-style private permissions, symlink/hardlink/traversal rejection, atomic writes, lock contention |
 | CLI/network | JSON round trip, shell help/version, invalid option handling, non-router refusal, real loopback TCP success/failure, literal endpoint validation |
@@ -66,8 +67,8 @@ Use a disposable clone with a clean checkpoint, two isolated networks if needed,
 
 ## C. Session and service workflow
 
-1. Open two independent SSH logins. List sessions from the operator login. Verify the current marker and remote metadata against `loginctl`.
-2. Preview terminating the second session, then apply. The second login should end; the operator must remain connected. Attempt selecting the operator session and confirm refusal. If logind cannot identify the operator, termination must refuse rather than guess.
+1. Open two independent SSH logins, including a password login if enabled. Run `sudo who -u`, `loginctl list-sessions --no-pager`, and `tty` separately, then toolkit `sessions` or menu 4. Both recorded logins should appear even if logind lists only one. Confirm your original SSH terminal is marked current when launching through `sudo`; inspect `detection` and `terminable`. No authentication method is inferred.
+2. Preview termination of a second **registered, terminable** session, then apply. The second login should end; the operator must remain connected. Attempt selecting the operator session and confirm refusal. A `utmp-*` or `proc-*` entry must refuse termination. If `--others` includes such an entry, no selected session should be terminated; choose registered IDs explicitly. If inventory cannot identify the operator, termination must refuse rather than guess. Do not remove native accounting records just to test this on a live router.
 3. Preview one configured service restart. Apply it with console access available, then test the service from the workstation. Check DNS responses/DHCP leases as applicable; process state alone is insufficient.
 4. Check the journal for attempted and verified changes. A failed verification should not report a verified success.
 

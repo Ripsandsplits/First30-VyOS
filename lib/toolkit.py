@@ -423,6 +423,8 @@ class App:
         if any(s["current"] for s in selected):
             raise ToolError("The operator's current session is always protected.")
         if args.apply:
+            if any(not row.get("terminable", True) for row in selected):
+                raise ToolError("Selection includes a listing-only session without a verified logind target. Review detection/terminable fields and select registered sessions explicitly.")
             self.no_pending()
             self.host.check_mutation(self.host.read_active())
             if not any(s["current"] for s in sessions):
@@ -434,7 +436,7 @@ class App:
                     raise ToolError("A session still appears after termination; review it before retrying.")
                 self.store.journal("session-terminated", session=row["id"], user=row["user"])
         return {"preview": not args.apply, "selected_sessions": selected,
-                "scope": "Selected logind sessions; --others selects other sessions with a terminal"}
+                "scope": "Only verified logind targets can be terminated; fallback accounting is listing-only"}
 
     def restart(self, args):
         configuration = self.host.read_active()

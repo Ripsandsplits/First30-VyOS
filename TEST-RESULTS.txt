@@ -1,8 +1,15 @@
-First30 VyOS Toolkit 0.2.1 validation
+First30 VyOS Toolkit 0.2.2 validation
 Date: November 30, 2026 (America/Los_Angeles)
 
-132 automated tests passed under Python 3.13.5 on Linux.
-Includes the prior 128 checks plus four bytecode-cache regression checks:
+151 automated tests passed under Python 3.12.14 on Linux.
+Includes the prior 132 checks plus 19 session-inventory regression checks:
+two who/utmp records with only one logind record, UID 1002, merged detection,
+sudo pseudo-terminal ancestry, missing accounting/leader processes, PID reuse,
+SSH privilege monitors, IPv6 parsing and fallback-only termination refusal.
+Mixed --others selections refuse before any native termination is attempted.
+The supplied accounting discrepancy was reproduced with documentation-address
+fixtures; the updated inventory has not yet been verified on the user's VM.
+The four prior bytecode-cache regression checks remain:
 Bash launcher and direct entry point create no caches, syntax validation works
 with unwritable sources/inaccessible caches, and invalid syntax is reported
 without executing source. The syntax checker writes no bytecode files.
