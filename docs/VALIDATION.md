@@ -20,12 +20,14 @@ The implementation has automated tests on Linux using simulated router state and
 Run from the package directory:
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -B -m unittest discover -s tests -v
 bash -n vy-start.sh
-python3 -m compileall -q lib tests
+python3 -B tests/check_syntax.py
 ```
 
 `TEST-RESULTS.txt` records the delivered run. The adapter-boundary tests execute the production `Native.change` method with API stubs; they check the important distinction that `ConfigSession.commit_confirm()` must be followed by `commit()` with the native confirmed-commit environment set.
+
+Cache regression tests launch both the Bash wrapper and the direct Python entry point in fresh source copies, asserting that neither creates bytecode files. The syntax checker is tested against unwritable sources and an inaccessible existing cache, and must report invalid syntax without executing valid source code. Syntax validation writes no `.pyc` files; the test command uses `-B` to avoid import-time caches too.
 
 ## Record your native VM results
 

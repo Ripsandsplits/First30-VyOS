@@ -1,6 +1,6 @@
 # VyOS build compatibility
 
-First30 VyOS **0.2.0** selects features by installed native API signatures and
+First30 VyOS **0.2.1** selects features by installed native API signatures and
 command availability. A version such as `2026.03` does not have to match a
 timestamped nightly name. There is no exact-version allowlist or force bypass.
 

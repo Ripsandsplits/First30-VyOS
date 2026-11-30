@@ -1,4 +1,4 @@
-# First30 VyOS Toolkit 0.2.0
+# First30 VyOS Toolkit 0.2.1
 
 An interactive administration toolkit for **installed VyOS Stream and rolling builds with compatible native APIs**, including the `2026.03` version format. It provides an opening audit, protected recovery backups, local password rotation, selective session termination, selected service restarts, TCP checks, timed management restrictions, and a report viewer. Output defaults to readable tables.
 
@@ -21,6 +21,7 @@ The shell launcher uses the router's native Python 3 installation, standard-libr
 | `docs/COMPATIBILITY.md` | Reviewed builds, runtime checks and upgrade instructions |
 | `docs/SOURCES.md` | Official documentation and reviewed source revision |
 | `tests/` | Simulated-router, adapter-boundary and PTY tests |
+| `tests/check_syntax.py` | Read-only Python syntax check without cache writes |
 | `SHA256SUMS` | Package file checksums |
 
 ## 1. Prepare your practice VM
@@ -100,6 +101,8 @@ sudo bash ./vy-start.sh
 | 0 | Exit and forget the provided default |
 
 The menu uses the same command handlers as direct commands. Changes preview and ask before applying. It holds no toolkit operation lock while waiting at ordinary menu prompts. Native rollback timers operate independently of the menu and the originating SSH process. An audit saves files but does not alter router configuration.
+
+The launcher disables Python bytecode writes. Running the toolkit with `sudo` therefore does not create private root-owned `__pycache__` files in your ordinary user's source clone.
 
 VyOS has no pfSense-style PHP web GUI sessions to revoke. Option 6 inventories SSH key fingerprints instead. It does not remove keys. Password rotation leaves authorized keys and active sessions valid; review those separately.
 
@@ -255,9 +258,25 @@ The backup cannot prove the router was clean before it was taken. A configuratio
 On Linux with Python 3, Bash and libcrypt:
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -B -m unittest discover -s tests -v
 bash -n vy-start.sh
-python3 -m compileall -q lib tests
+python3 -B tests/check_syntax.py
 ```
 
 Tests run with a simulated router, native API boundary stubs, a real local TCP listener and a real pseudo-terminal for hidden default entry. They never change real accounts, host firewall rules, services, or router settings. See [validation](docs/VALIDATION.md) for exact coverage and remaining native checks, and [sources](docs/SOURCES.md) for the reviewed official interfaces.
+
+The syntax checker parses sources in memory without executing them or writing cache files. It works with readable source files in a directory you cannot write. `bash -n` is silent when it passes.
+
+### Existing Python cache permission errors
+
+Older toolkit runs with `sudo` may have created root-owned `lib/__pycache__` files with private permissions. The old `python3 -m compileall` command explicitly writes cached bytecode, so an ordinary user can receive `PermissionError` even when the source syntax is valid. Updating the launcher prevents new caches; existing cache ownership is not changed automatically.
+
+From your ordinary user's **home-directory source clone**, repair the generated cache owner if needed:
+
+```bash
+ls -ld lib/__pycache__
+sudo chown -R "$(id -u):$(id -g)" lib/__pycache__
+python3 -B tests/check_syntax.py
+```
+
+This repair is limited to generated cache files. Keep the installed code at `/config/scripts/first30-vyos` root-owned as described above; the new syntax checker only needs read access there. Routine syntax checks no longer need `compileall` or elevated permissions.

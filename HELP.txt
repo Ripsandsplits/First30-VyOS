@@ -1,4 +1,4 @@
-First30 VyOS Toolkit 0.2.0
+First30 VyOS Toolkit 0.2.1
 Compatibility: installed VyOS Stream/rolling; native API and command checks.
 There is no exact-version gate. Includes 2026.03 Stream regression fixtures and
 source/API profiles for the latest reviewed rolling build plus ten predecessors.
@@ -9,6 +9,8 @@ Keep lib/ beside vy-start.sh. This is a Bash launcher with native Python 3 helpe
 it does not invoke PHP or require pip packages. Run help/version without root.
 The adapter sets the vyattacfg effective group for native configuration sessions.
 Do not run this inside another configuration session; pause other configuration edits.
+The launcher disables bytecode writes so sudo runs do not create private caches
+in your source clone. Syntax-only check: python3 -B tests/check_syntax.py
 
 Commands (prefix each with sudo bash ./vy-start.sh):
   preflight

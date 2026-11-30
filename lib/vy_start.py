@@ -5,6 +5,8 @@ from pathlib import Path
 import resource
 import sys
 
+# Root runs must not leave private, root-owned bytecode caches in a user's clone.
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ToolError, clean
 from toolkit import main

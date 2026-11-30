@@ -4,4 +4,4 @@ set +x
 set -euo pipefail
 umask 077
 kit_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-exec /usr/bin/python3 -I "$kit_dir/lib/vy_start.py" "$@"
+exec /usr/bin/python3 -I -B "$kit_dir/lib/vy_start.py" "$@"

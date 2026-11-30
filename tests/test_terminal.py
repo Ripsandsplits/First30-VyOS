@@ -26,7 +26,7 @@ class MenuTerminal(unittest.TestCase):
                        "assert app.provided is None\n")
             pid, fd = pty.fork()
             if pid == 0:
-                os.execv(sys.executable, [sys.executable, "-c", program, lib, tests, state])
+                os.execv(sys.executable, [sys.executable, "-B", "-c", program, lib, tests, state])
             collected, pending = bytearray(), bytearray()
             def expect(text):
                 target = text.encode()

@@ -45,3 +45,8 @@ The rolling login guide broadly describes local users as administrative; the rev
 - [The build matrix](COMPATIBILITY.md) records 11 reviewed rolling source profiles. File blob hashes and extracted Python signatures are in `tests/fixtures/upstream-contracts.json`. The configuration read/session, config-management and restart source files are byte-identical across these reviewed snapshots; the login helper has two variants differing in TACACS validation.
 - Runtime compatibility is determined from installed native interfaces. The adapter supports both `config_mgmt.get_config_tree_revision()` and `ConfigMgmt().get_config_tree_revision()` and probes installed service unit aliases. Neither a version label nor a source-contract fixture proves live behavior.
 - Stream 2026.03 is covered by version-format and compatible/legacy-API regression fixtures. Its exact source bundle/installed package contents have not been verified here; the runtime capability report and VM smoke test remain the deployment checks.
+
+## Python cache handling
+
+- [Python 3.11 command-line options](https://docs.python.org/3.11/using/cmdline.html) document `-B` for disabling import-time bytecode writes and `-I` for isolated execution. The launcher uses both; the entry point also sets `sys.dont_write_bytecode` before local imports.
+- [Python compileall](https://docs.python.org/3.11/library/compileall.html) documents explicit bytecode-cache generation. The verification guide instead uses an in-memory `compile()` syntax checker, so it does not require write access to source/cache directories.

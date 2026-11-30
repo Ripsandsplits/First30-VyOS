@@ -1,7 +1,11 @@
-First30 VyOS Toolkit 0.2.0 validation
+First30 VyOS Toolkit 0.2.1 validation
 Date: November 30, 2026 (America/Los_Angeles)
 
-128 automated tests passed under Python 3.13.5 on Linux.
+132 automated tests passed under Python 3.13.5 on Linux.
+Includes the prior 128 checks plus four bytecode-cache regression checks:
+Bash launcher and direct entry point create no caches, syntax validation works
+with unwritable sources/inaccessible caches, and invalid syntax is reported
+without executing source. The syntax checker writes no bytecode files.
 Includes all prior behavior checks plus native capability/signature checks,
 module/class archive fallback, service unit aliases/ambiguity, preflight status,
 and Stream 2026.03 acceptance with required-API refusals retained.
@@ -9,7 +13,7 @@ The production Native.change boundary fixture runs commit/save and confirmed
 commit workflows under 11 reviewed rolling labels plus the Stream label.
 A real pseudo-terminal checks hidden default entry; a real loopback TCP test
 checks successful/failed reachability. No live router settings are changed.
-Bash syntax and Python compilation passed.
+Bash syntax and non-writing Python syntax validation passed.
 
 Source/API coverage: latest published rolling build 2026.11.26-0016-rolling
 plus ten preceding published builds, through 2026.11.13-0016-rolling.
