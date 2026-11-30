@@ -1,8 +1,8 @@
 # Implementation sources
 
-Reviewed November 29, 2026. Official documentation and first-party source code informed the native adapter. No live VM compatibility is implied by reviewing source.
+Reviewed November 29–30, 2026. Official documentation and first-party source code informed the native adapter. No live VM compatibility is implied by reviewing source.
 
-## Target image
+## Original reference image
 
 - [VyOS nightly release `2026.11.26-0016-rolling`](https://github.com/vyos/vyos-nightly-build/releases/tag/2026.11.26-0016-rolling).
 - [Requested generic amd64 ISO](https://github.com/vyos/vyos-nightly-build/releases/download/2026.11.26-0016-rolling/vyos-2026.11.26-0016-rolling-generic-amd64.iso).
@@ -37,3 +37,11 @@ The implementation review used VyOS `vyos-1x` commit [`f0610eafbe113c65256693bb5
 | [DNS forwarding definitions](https://github.com/vyos/vyos-1x/blob/f0610eafbe113c65256693bb5e08e171756c49ea/op-mode-definitions/dns-forwarding.xml.in) | DNS forwarding restart path |
 
 The rolling login guide broadly describes local users as administrative; the reviewed implementation also has explicit operator-only roles. The toolkit therefore combines configured role checks with actual OS UID/group membership instead of assuming every configured account is administrative.
+
+## Multi-build compatibility update
+
+- [Official rolling releases](https://github.com/vyos/vyos-nightly-build/releases) and [VyOS rolling downloads](https://vyos.io/vyos-rolling-release) identify the current published rolling image and its predecessors.
+- [VyOS Stream](https://vyos.io/vyos-stream) identifies `2026.03` as a Stream release, explaining why it differs from the original timestamped nightly identifier.
+- [The build matrix](COMPATIBILITY.md) records 11 reviewed rolling source profiles. File blob hashes and extracted Python signatures are in `tests/fixtures/upstream-contracts.json`. The configuration read/session, config-management and restart source files are byte-identical across these reviewed snapshots; the login helper has two variants differing in TACACS validation.
+- Runtime compatibility is determined from installed native interfaces. The adapter supports both `config_mgmt.get_config_tree_revision()` and `ConfigMgmt().get_config_tree_revision()` and probes installed service unit aliases. Neither a version label nor a source-contract fixture proves live behavior.
+- Stream 2026.03 is covered by version-format and compatible/legacy-API regression fixtures. Its exact source bundle/installed package contents have not been verified here; the runtime capability report and VM smoke test remain the deployment checks.

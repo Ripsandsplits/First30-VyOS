@@ -18,9 +18,10 @@ import sys
 import time
 import warnings
 
-from common import (Passwords, Presentation, Store, TARGET, VERSION, ToolError,
+from common import (Passwords, Presentation, Store, VERSION, ToolError,
                     as_list, clean, digest, get, now)
 from native import Native, SERVICES, apply_changes, read_private_system_file
+from compat import LATEST_REVIEWED
 
 
 def secret(prompt):
@@ -223,7 +224,7 @@ def endpoint(value):
 
 
 def parser():
-    p = argparse.ArgumentParser(description=f"First30 VyOS Toolkit {VERSION}; target {TARGET}")
+    p = argparse.ArgumentParser(description=f"First30 VyOS Toolkit {VERSION}; native capability checks for Stream/rolling builds")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("help")
     sub.add_parser("version")
@@ -336,7 +337,7 @@ class App:
         except ToolError:
             sessions = {"status": "unavailable; session termination will be refused"}
         report = {"toolkit_version": VERSION, "time": now(), "vyos_version": self.host.version,
-            "target_build": TARGET, "protected_backup": backup,
+            "latest_reviewed_rolling": LATEST_REVIEWED, "protected_backup": backup,
             "provided_default_supplied": self.provided is not None,
             "accounts": self.accounts(configuration), "ssh_keys": key_records(configuration),
             "ssh": {"configured": get(configuration, "service", "ssh") is not None,
@@ -465,6 +466,7 @@ class App:
             if not args.console_ready:
                 raise ToolError("Rollback-mode setup requires --console-ready.")
             self.no_pending()
+            self.host.require("management_trials")
             result["protected_backup"] = self.backup("configure rollback mode")
             self.host.change(configuration, changes, save=True)
             self.store.journal("rollback-mode-configured", action_on_timeout="reload")
@@ -486,6 +488,7 @@ class App:
             raise ToolError("Management changes require --console-ready and an available recovery console.")
         self.no_pending()
         self.host.check_mutation(configuration)
+        self.host.require("management_trials")
         if not plan["rollback_mode_ready"]:
             raise ToolError("Run rollback-mode --console-ready --apply first to configure native reload recovery.")
         if self.host.archive_digest() != self.host.active_tree_digest():
@@ -665,11 +668,23 @@ class App:
         if args.command == "logs":
             return self.logs(args)
         if args.command == "preflight":
-            conf = self.host.read_active()
-            return {"toolkit_version": VERSION, "target": TARGET, "detected": self.host.version,
-                    "target_matches": self.host.version == TARGET,
-                    "running_matches_saved": self.host.saved_matches_active(),
-                    "native_confirm_timer": self.host.timer(),
+            compatibility = self.host.compatibility()
+            conf = self.host.read_active() if compatibility["read_configuration"]["available"] else {}
+            self.exit_code = 0 if compatibility["configuration_changes"]["available"] else 1
+            try:
+                saved_matches = self.host.saved_matches_active() if conf else None
+            except ToolError as error:
+                saved_matches = {"error": str(error)}
+                self.exit_code = 1
+            try:
+                timer = self.host.timer()
+            except ToolError as error:
+                timer = {"error": str(error)}
+                self.exit_code = 1
+            return {"toolkit_version": VERSION, "latest_reviewed_rolling": LATEST_REVIEWED,
+                    "detected": self.host.version, "compatibility": compatibility,
+                    "running_matches_saved": saved_matches,
+                    "native_confirm_timer": timer,
                     "rollback_action": get(conf, "system", "config-management", "commit-confirm", "action", default="reboot (default)"),
                     "validation": "Automated fixture tests only; perform the VM smoke test in docs/VALIDATION.md"}
         if args.command == "audit":
@@ -762,13 +777,14 @@ class App:
  12) Help and command reference
  13) Reboot
  14) Set or clear provided default password
+ 15) Check native compatibility and saved configuration
   0) Exit""")
                 choice = input("Select: ").strip()
                 if choice == "0":
                     return
                 try:
-                    if choice in ("1", "4", "6", "7"):
-                        self.page(self.invoke([{"1": "audit", "4": "sessions", "6": "keys", "7": "services"}[choice]]))
+                    if choice in ("1", "4", "6", "7", "15"):
+                        self.page(self.invoke([{"1": "audit", "4": "sessions", "6": "keys", "7": "services", "15": "preflight"}[choice]]))
                     elif choice == "2":
                         self.menu_action(["backup"])
                     elif choice == "3":
@@ -883,7 +899,8 @@ def main(arguments=None):
         print(help_text())
         return 0
     if arguments == ["version"]:
-        Presentation(json_mode).output({"version": VERSION, "target": TARGET})
+        Presentation(json_mode).output({"version": VERSION, "latest_reviewed_rolling": LATEST_REVIEWED,
+                                       "compatibility_policy": "Native API/command checks; no exact version restriction"})
         return 0
     if not arguments:
         arguments = ["menu" if sys.stdin.isatty() and sys.stdout.isatty() else "audit"]

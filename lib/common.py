@@ -18,7 +18,8 @@ import tempfile
 import unicodedata
 from datetime import datetime, timezone
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+# Descriptive baseline retained in saved metadata; it is not a version gate.
 TARGET = "2026.11.26-0016-rolling"
 
 

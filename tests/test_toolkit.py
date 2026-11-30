@@ -51,6 +51,8 @@ class FakeNative:
         self.saved = copy.deepcopy(self.config)
         self.archived = copy.deepcopy(self.config)
         self.commit_in_progress = lambda: False
+        self.available = {name: True for name in ("read_configuration", "configuration_changes",
+            "management_trials", "service_restart", "session_termination", "reboot")}
         self.events = []
         self.native_timer = {"active": False, "identity": "", "entered": "0"}
         self.users = [
@@ -74,6 +76,12 @@ class FakeNative:
     def archive_digest(self): return digest(self.archived)
     def active_tree_digest(self): return digest(self.config)
     def timer(self): return self.native_timer.copy()
+    def compatibility(self):
+        return {name: {"available": available, "missing": [] if available else ["fixture missing API"]}
+                for name, available in self.available.items()}
+    def require(self, feature):
+        if not self.available[feature]:
+            raise ToolError("Missing native capability: " + feature)
     def saved_matches_active(self): return self.config == self.saved
     def os_accounts(self): return copy.deepcopy(self.users)
     def sessions(self): return copy.deepcopy(self.session_rows)
@@ -429,10 +437,31 @@ class OtherOperations(AppCase):
         self.assertEqual(self.host.events, [("restart", "ssh")])
     def test_unconfigured_service_refused(self):
         with self.assertRaises(ToolError): self.call("service-restart --service dhcp --apply")
-    def test_wrong_version_blocks_mutation_but_audit_works(self):
+    def test_version_label_does_not_block_compatible_native_api(self):
         self.host.version = "future-rolling"
         self.call("audit")
+        self.call("service-restart --service ssh --apply")
+        self.assertEqual(self.host.events, [("restart", "ssh")])
+    def test_stream_version_does_not_block_mutation(self):
+        self.host.version = "2026.03"
+        self.call("service-restart --service ssh --apply")
+        self.assertEqual(self.host.events, [("restart", "ssh")])
+    def test_missing_configuration_api_still_blocks_changes(self):
+        self.host.version = "2026.03"
+        self.host.available["configuration_changes"] = False
         with self.assertRaises(ToolError): self.call("service-restart --service ssh --apply")
+    def test_preflight_reports_capabilities_without_exact_match_flag(self):
+        self.host.version = "2026.03"
+        result = self.call("preflight")
+        self.assertEqual(result["detected"], "2026.03")
+        self.assertTrue(result["compatibility"]["configuration_changes"]["available"])
+        self.assertNotIn("target_matches", result)
+        self.assertEqual(self.app.exit_code, 0)
+    def test_preflight_fails_if_required_native_api_missing(self):
+        self.host.available["configuration_changes"] = False
+        result = self.call("preflight")
+        self.assertFalse(result["compatibility"]["configuration_changes"]["available"])
+        self.assertEqual(self.app.exit_code, 1)
     def test_ha_deployment_refused(self):
         self.host.config["high-availability"] = {"vrrp": {}}
         with self.assertRaises(ToolError): self.call("service-restart --service ssh --apply")
@@ -552,7 +581,7 @@ class DisplayAndCLI(unittest.TestCase):
         self.assertEqual(result.returncode, 0); self.assertIn("2026.11.26", result.stdout)
     def test_shell_version_json(self):
         result = self.launch("version", "--json")
-        self.assertEqual(result.returncode, 0); self.assertEqual(json.loads(result.stdout)["target"], TARGET)
+        self.assertEqual(result.returncode, 0); self.assertEqual(json.loads(result.stdout)["latest_reviewed_rolling"], TARGET)
     def test_duplicate_json_refused(self):
         self.assertEqual(self.launch("version", "--json", "--json").returncode, 1)
     def test_raw_and_json_conflict(self):

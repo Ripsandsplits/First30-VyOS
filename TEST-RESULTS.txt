@@ -1,16 +1,30 @@
-First30 VyOS Toolkit 0.1.0 validation
-Target: installed 2026.11.26-0016-rolling generic amd64
-Date: November 29, 2026 (America/Los_Angeles)
+First30 VyOS Toolkit 0.2.0 validation
+Date: November 30, 2026 (America/Los_Angeles)
 
-104 automated tests passed under Python 3.13.5 on Linux.
-88 original behavior tests, 2 added policy/reboot behavior tests,
-13 production-adapter boundary tests, and 1 real PTY hidden-entry/menu test.
+128 automated tests passed under Python 3.13.5 on Linux.
+Includes all prior behavior checks plus native capability/signature checks,
+module/class archive fallback, service unit aliases/ambiguity, preflight status,
+and Stream 2026.03 acceptance with required-API refusals retained.
+The production Native.change boundary fixture runs commit/save and confirmed
+commit workflows under 11 reviewed rolling labels plus the Stream label.
+A real pseudo-terminal checks hidden default entry; a real loopback TCP test
+checks successful/failed reachability. No live router settings are changed.
 Bash syntax and Python compilation passed.
-A real loopback TCP listener/closed-port check passed.
-Help and version run through the actual Bash launcher; non-router changes refuse.
-Current documentation/help contain no event-specific acronym references.
 
-Router state is simulated in automated tests. Native VyOS VM integration
-has not been verified. Follow docs/VALIDATION.md on your isolated clone.
-Official source review: vyos-1x f0610eafbe113c65256693bb5e08e171756c49ea.
-The exact source contents of the installed ISO have not been verified.
+Source/API coverage: latest published rolling build 2026.11.26-0016-rolling
+plus ten preceding published builds, through 2026.11.13-0016-rolling.
+Public source snapshots and blob hashes are recorded in
+tests/fixtures/upstream-contracts.json. Four core API files are identical
+across the reviewed snapshots; login has two TACACS-validation variants.
+These are source contract and simulated adapter tests, not eleven booted VMs.
+The snapshots precede nominal nightly timestamps; ISO package/source identity
+has not been verified. Stream behavior uses compatible/legacy API fixtures,
+not a verified extraction of Stream 2026.03 packages.
+
+The exact-version gate is removed; installed API/command checks determine
+feature availability. No force bypass was added. Existing preview/apply,
+backup, session protection, HA/remote-auth guards, pending-trial handling,
+native validation, save checks, and rollback verification remain active.
+
+Actual VyOS VM integration remains unverified. Follow docs/VALIDATION.md
+on your isolated clone, especially native login and rollback expiry tests.

@@ -1,8 +1,8 @@
-# First30 VyOS Toolkit 0.1.0
+# First30 VyOS Toolkit 0.2.0
 
-An interactive administration toolkit for **installed VyOS `2026.11.26-0016-rolling`**, generic amd64. It provides an opening audit, protected recovery backups, local password rotation, selective session termination, selected service restarts, TCP checks, timed management restrictions, and a report viewer. Output defaults to readable tables.
+An interactive administration toolkit for **installed VyOS Stream and rolling builds with compatible native APIs**, including the `2026.03` version format. It provides an opening audit, protected recovery backups, local password rotation, selective session termination, selected service restarts, TCP checks, timed management restrictions, and a report viewer. Output defaults to readable tables.
 
-**Status:** initial implementation with automated fixtures and a real terminal test. It has **not been integration-tested on a live VyOS VM**. Complete [the VM smoke test](docs/VALIDATION.md) on a disposable clone of your specified image before applying changes on an important router. The adapter deliberately refuses mutating operations on other build identifiers; read-only auditing can still run when its native APIs are available.
+**Compatibility:** version strings do not gate changes. `preflight` checks the native API signatures, archive interface and commands required by each feature. It reports missing capabilities and refuses the affected operation. Public source/API profiles were checked for the latest published rolling release, `2026.11.26-0016-rolling`, and ten preceding releases; `2026.03` Stream behavior and legacy API variants have regression fixtures. See [the build matrix](docs/COMPATIBILITY.md). It has **not been integration-tested on live VyOS VMs**. Complete [the VM smoke test](docs/VALIDATION.md) on a disposable clone before relying on changes.
 
 The shell launcher uses the router's native Python 3 installation, standard-library modules, `libcrypt`, and VyOS configuration APIs. It does not invoke PHP, install software, or require pip. Local administrative access and UID 0 are required for OS inventory and changes. Persistent changes use native configuration sessions/commit/save; generated OS account, SSH, service, and firewall files are not edited by this toolkit.
 
@@ -13,17 +13,19 @@ The shell launcher uses the router's native Python 3 installation, standard-libr
 | `vy-start.sh` | Bash launcher and entry point |
 | `lib/vy_start.py` | Isolated Python entry point and error handling |
 | `lib/common.py` | Tables, native hash checks, private storage and locking |
+| `lib/compat.py` | Non-mutating API/command probes and archive compatibility |
 | `lib/native.py` | VyOS configuration, OS, service and logind adapter |
 | `lib/toolkit.py` | Tools, command parser, menu, transaction journal |
 | `HELP.txt` | Offline command reference |
 | `docs/VALIDATION.md` | Automated coverage and VM smoke test |
+| `docs/COMPATIBILITY.md` | Reviewed builds, runtime checks and upgrade instructions |
 | `docs/SOURCES.md` | Official documentation and reviewed source revision |
 | `tests/` | Simulated-router, adapter-boundary and PTY tests |
 | `SHA256SUMS` | Package file checksums |
 
 ## 1. Prepare your practice VM
 
-Install the [specified rolling image](https://github.com/vyos/vyos-nightly-build/releases/tag/2026.11.26-0016-rolling) to the VM disk; booting only the installer ISO is insufficient for persistence. Use a disposable router clone and keep the hypervisor console open. For an isolated Hyper-V lab, connect LAN and a test workstation to one Private switch, and leave WAN disconnected or on a separate Private switch. The workstation must not bridge the isolated network to your real network.
+Install your [Stream](https://vyos.io/vyos-stream) or [rolling](https://vyos.io/vyos-rolling-release) image to the VM disk; booting only the installer ISO is insufficient for persistence. Use a disposable router clone and keep the hypervisor console open. For an isolated Hyper-V lab, connect LAN and a test workstation to one Private switch, and leave WAN disconnected or on a separate Private switch. The workstation must not bridge the isolated network to your real network.
 
 Establish normal IP addressing, an administrative login, and any required SSH access using the native CLI. Example addresses in this guide are documentation addresses: replace `192.0.2.1` with your router and `192.0.2.10` with your workstation/source as the router sees it. Download/transfer files before disconnecting an update network. Take a clean powered-off VM checkpoint.
 
@@ -45,7 +47,7 @@ root-owned installation below. For an existing source clone, run
 `/config/scripts/first30-vyos` again. Do not run a Git update as root in an
 untrusted working directory. Git access is optional; the archive transfer works too.
 
-Extract `first30-vyos-0.1.0.zip` on Windows. The archive contains `first30-vyos/` with this guide and the complete `lib/` directory. If SSH/SCP is already enabled for the practice network, run this from PowerShell in the extracted folder's parent:
+Alternatively, use GitHub's **Code → Download ZIP**, extract it on Windows, and rename the extracted source folder to `first30-vyos` for the examples below. Keep the complete `lib/` directory. If SSH/SCP is already enabled for the practice network, run this from PowerShell in the extracted folder's parent:
 
 ```powershell
 scp -r .\first30-vyos vyos@192.0.2.1:/home/vyos/
@@ -94,6 +96,7 @@ sudo bash ./vy-start.sh
 | 12 | Help and command reference |
 | 13 | Reboot, requiring `REBOOT` confirmation |
 | 14 | Enter or clear a provided default password |
+| 15 | Check native API compatibility and saved configuration |
 | 0 | Exit and forget the provided default |
 
 The menu uses the same command handlers as direct commands. Changes preview and ask before applying. It holds no toolkit operation lock while waiting at ordinary menu prompts. Native rollback timers operate independently of the menu and the originating SSH process. An audit saves files but does not alter router configuration.
@@ -159,7 +162,7 @@ sudo bash ./vy-start.sh service-restart --service ssh --apply
 
 Use IDs and keys from your actual inventory. Termination uses `loginctl terminate-session` for selected logind sessions after checking their identity again. The operator's session is protected. If it cannot identify that session or the target changes identity, it refuses. `--others` selects other sessions with a terminal. Untracked processes, scheduled tasks and SSH forwarding without a recognized session need separate inspection; this is not a blanket UID kill.
 
-Native restarts are implemented for configured SSH, DNS forwarding, DHCPv4, DHCPv6 and SNMP services in the default VRF. The service must be enabled and its expected systemd unit loaded. Inventory is limited to supported keys; a missing key is not proof that a daemon is absent. The restart command verifies that the target reports active, then you must check the application from a client. SSH restart can interrupt access; DNS/DHCP restart can affect clients. Services are selected individually rather than restarted together.
+Native restarts are implemented for configured SSH, DNS forwarding, DHCPv4, DHCPv6 and SNMP services in the default VRF. The service must be enabled and one supported systemd unit unambiguously loaded. Both `isc-kea-dhcp*-server` and `kea-dhcp*-server` naming variants are detected; SSH aliases are deduplicated by canonical unit ID. Multiple distinct loaded candidates require manual review. Inventory is limited to supported keys; a missing key is not proof that a daemon is absent. The restart command verifies that the target reports active, then you must check the application from a client. SSH restart can interrupt access; DNS/DHCP restart can affect clients. Services are selected individually rather than restarted together.
 
 ## 7. Management access with native rollback
 

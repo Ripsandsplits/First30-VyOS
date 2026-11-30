@@ -1,0 +1,395 @@
+{
+  "checked_on": "2026-11-30",
+  "source_repository": "vyos/vyos-1x",
+  "mapping": "Nearest public rolling source snapshot before each nightly timestamp; installed ISO contents not verified",
+  "profiles": [
+    {
+      "build": "2026.11.26-0016-rolling",
+      "published": "2026-11-26T02:35:14Z",
+      "source": "f0610eafbe113c65256693bb5e08e171756c49ea",
+      "source_date": "2026-11-25T19:22:38Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "8af287b49be2c966669152f4f6e30808102f5b7d"
+      }
+    },
+    {
+      "build": "2026.11.25-0017-rolling",
+      "published": "2026-11-25T02:45:26Z",
+      "source": "28edd86b500598aefd9f2f933ae5145329499f1f",
+      "source_date": "2026-11-24T22:02:47Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "8af287b49be2c966669152f4f6e30808102f5b7d"
+      }
+    },
+    {
+      "build": "2026.11.22-0018-rolling",
+      "published": "2026-11-22T02:36:37Z",
+      "source": "26e21ab663b30b71e200483bf2f36989e69d5e19",
+      "source_date": "2026-11-21T21:06:48Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "8af287b49be2c966669152f4f6e30808102f5b7d"
+      }
+    },
+    {
+      "build": "2026.11.21-0016-rolling",
+      "published": "2026-11-21T02:42:24Z",
+      "source": "5a6b1a3a868eb0bba36a787b50adf1e2cc5232da",
+      "source_date": "2026-11-20T21:17:51Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "37985ed26fbd99b7a7ce08d4bb3e0f24fbfdff9b"
+      }
+    },
+    {
+      "build": "2026.11.20-0016-rolling",
+      "published": "2026-11-20T02:26:13Z",
+      "source": "74e452db71c75ba0b143690463f3e85661b3ec84",
+      "source_date": "2026-11-19T20:43:58Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "37985ed26fbd99b7a7ce08d4bb3e0f24fbfdff9b"
+      }
+    },
+    {
+      "build": "2026.11.18-0016-rolling",
+      "published": "2026-11-18T02:32:38Z",
+      "source": "4fc9e3676920f6873349372e399df3ac7a15437c",
+      "source_date": "2026-11-17T17:48:22Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "37985ed26fbd99b7a7ce08d4bb3e0f24fbfdff9b"
+      }
+    },
+    {
+      "build": "2026.11.17-0016-rolling",
+      "published": "2026-11-17T02:26:47Z",
+      "source": "a7d6f0ad37b37d629f658f266def97543f411e08",
+      "source_date": "2026-11-16T19:45:49Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "37985ed26fbd99b7a7ce08d4bb3e0f24fbfdff9b"
+      }
+    },
+    {
+      "build": "2026.11.16-0022-rolling",
+      "published": "2026-11-16T02:33:04Z",
+      "source": "ab852425fe06bba676a7a26c7bfb1ecf8631124c",
+      "source_date": "2026-11-15T21:11:43Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "37985ed26fbd99b7a7ce08d4bb3e0f24fbfdff9b"
+      }
+    },
+    {
+      "build": "2026.11.15-0018-rolling",
+      "published": "2026-11-15T02:27:02Z",
+      "source": "5665f89e414d3f40db70f9e143184a0062f68b0e",
+      "source_date": "2026-11-13T14:35:22Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "37985ed26fbd99b7a7ce08d4bb3e0f24fbfdff9b"
+      }
+    },
+    {
+      "build": "2026.11.14-0016-rolling",
+      "published": "2026-11-14T02:40:22Z",
+      "source": "5665f89e414d3f40db70f9e143184a0062f68b0e",
+      "source_date": "2026-11-13T14:35:22Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "37985ed26fbd99b7a7ce08d4bb3e0f24fbfdff9b"
+      }
+    },
+    {
+      "build": "2026.11.13-0016-rolling",
+      "published": "2026-11-13T02:25:42Z",
+      "source": "95afe65e7dc8a0b3d620dda7bdf758e7f0245a45",
+      "source_date": "2026-11-12T21:02:07Z",
+      "files": {
+        "python/vyos/config.py": "de2816ae35cc06980922b015bbb61926f52043bf",
+        "python/vyos/configsession.py": "6c9cd39acf59ba5abefa735a0227eac9111c15ad",
+        "python/vyos/config_mgmt.py": "e3508c4da5994756fa7f924bb7a098d1941c123b",
+        "src/op_mode/restart.py": "4f05d6eb81f072c0d07a549b321ac334dc6c9a40",
+        "src/conf_mode/system_login.py": "37985ed26fbd99b7a7ce08d4bb3e0f24fbfdff9b"
+      }
+    }
+  ],
+  "python_api_contracts": {
+    "Config": {
+      "__init__": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "session_env",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "config_source",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ],
+      "get_config_tree": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "effective",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ],
+      "session_changed": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "get_config_dict": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "path",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "effective",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "key_mangling",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "get_first_key",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "no_multi_convert",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "no_tag_node_value_mangle",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "with_defaults",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "with_recursive_defaults",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "with_pki",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ]
+    },
+    "ConfigSession": {
+      "__init__": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "session_id",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "app",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "shared",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ],
+      "get_session_env": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "set": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "path",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "value",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ],
+      "delete": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "path",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "value",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ],
+      "commit": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "commit_confirm": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "minutes",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ],
+      "discard": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "save_config": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "file_path",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ]
+    },
+    "ConfigMgmt": {
+      "__init__": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "session_env",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "config",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ],
+      "confirm": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "revert_soft": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "get_config_tree_revision": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "rev",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ]
+    }
+  },
+  "stream_fixture": {
+    "version": "2026.03",
+    "kind": "runtime capability compatibility and legacy archive/service fixtures; not a verified Stream package snapshot",
+    "source_page": "https://vyos.io/vyos-stream"
+  }
+}

@@ -1,6 +1,6 @@
 # Validation and practice-VM smoke test
 
-Target image: **VyOS `2026.11.26-0016-rolling`, generic amd64, installed to disk.**
+Scope: **installed VyOS Stream and rolling images with the required native APIs**. The reviewed build profiles cover the latest published rolling image plus ten predecessors, and regression fixtures cover the reported Stream `2026.03` label. See [compatibility](COMPATIBILITY.md).
 
 The implementation has automated tests on Linux using simulated router state and native API stubs. A real VyOS VM test is still required. Passing these tests does not establish that native account hooks, configuration normalization, service names, logind data or nftables generation behave identically on your installed image.
 
@@ -12,7 +12,8 @@ The implementation has automated tests on Linux using simulated router state and
 | Accounts | Built-in and supplied default checks, operator roles and actual sudo membership, locked/disabled/expired exclusion, OS-only and key-only exclusions, hash consistency, explicit-user validation |
 | Password entry | New-password confirmation and length, local crypt verification, no plaintext in report/journal, real PTY echo suppression for supplied default, clear/exit behavior |
 | Management | Both IP families, preserved NAT/existing input rules, no new unconditional allow bypass, safe head-rule numbering, timer/boot/archive/config checks, fresh session and SSH tuple, native rollback observation, confirm-save recovery |
-| Sessions/services | Operator protection, selective termination, preview/apply, supported configured-service selection, state verification, unsupported build/HA/remote-auth refusal |
+| Sessions/services | Operator protection, selective termination, preview/apply, loaded service unit variants and aliases, state verification, missing-capability/HA/remote-auth refusal |
+| Build compatibility | No exact-version gate; 11 reviewed upstream source profiles, Stream format, read/write capability separation, changed/missing signatures, legacy archive API, real Native.change boundary fixture across 12 version labels |
 | Reports/storage | JSON/JSONL read-only formatting, sensitive-backup exclusion, root-style private permissions, symlink/hardlink/traversal rejection, atomic writes, lock contention |
 | CLI/network | JSON round trip, shell help/version, invalid option handling, non-router refusal, real loopback TCP success/failure, literal endpoint validation |
 
@@ -32,8 +33,8 @@ Use a disposable clone with a clean checkpoint, two isolated networks if needed,
 
 | Check | Expected result | Native result |
 |---|---|---|
-| `show version` | Exact target build, installed image | Not yet measured |
-| Toolkit `preflight` | Target matches, running=saved, timer state readable | Not yet measured |
+| `show version` | Record installed image and reported build/family | Not yet measured |
+| Toolkit `preflight` | Required capabilities available, running=saved, timer state readable | Not yet measured |
 | Audit/report | Tables and JSON are complete; hashes absent from report | Not yet measured |
 | Recovery export | Private running/saved files load correctly on same image | Not yet measured |
 | Supplied default | Matches the correct managed local account | Not yet measured |
@@ -47,7 +48,7 @@ Use a disposable clone with a clean checkpoint, two isolated networks if needed,
 
 ## A. Startup and evidence
 
-1. Record `show version`, addressing and intended users in your own private notes. Compare with the target identifier. Ensure a normal CLI configuration change can be committed and saved before testing the toolkit.
+1. Record `show version`, addressing and intended users in your own private notes. Record the version family and capability report rather than comparing against one allowed build string. Ensure a normal CLI configuration change can be committed and saved before testing the toolkit.
 2. Install the package with root-owned code as described in README. Run `sudo bash ./vy-start.sh preflight`, then `audit`.
 3. Compare accounts with native user configuration and `sudo getent passwd`. Inspect actual sudo policy and native `/etc/shadow` privately. Reports should show metadata, not hashes. Compare interface/route/socket data with native commands.
 4. Inspect permissions with `sudo ls -ld /config/first30-vyos` and `sudo find /config/first30-vyos -type f -printf '%m %u %p\n'`. Directories should be 0700 and toolkit files 0600. Sensitive backups must not appear under menu 11.
@@ -90,9 +91,9 @@ If the timer does not arm or expiry does not restore policy, stop here and resto
 
 ## Remaining limitations
 
-- The initial package has not been run inside your supplied ISO/installed VM. The reviewed source revision is near that image's build time, not proof of the exact packaged source commit.
+- The package has not been integration-tested inside these installed VMs. Reviewed rolling source revisions are near each image's build time, not proof of its exact packaged source commit. The Stream 2026.03 checks use compatible API/legacy behavior fixtures, not an extracted copy of its installed packages.
 - There is no universal Linux compromise detector. OS-only accounts, arbitrary sudoers policies, scripts, containers, routing changes and packages need human review.
 - Confirmed commit is a router-wide native mechanism. The toolkit checks baseline/config/archive/timer identities but cannot make another administrator's concurrent commit safe; pause other configuration clients throughout a trial.
 - If native hooks fail, OS changes can be partial even when a configuration command reports failure. Verify actual state and use console/checkpoint recovery.
 - Restarts are supported for a small explicit native service map, in the default VRF. Other services and topology families need their own adapters and native tests.
-- Native configuration-session permissions, logind identity, version strings, service unit names and commit-confirm behavior can change between rolling builds. Apply operations refuse a different build by design.
+- Native configuration-session permissions, logind identity, service names and commit-confirm behavior can change between builds. Required capability probes and native validation remain active; a different version string alone does not cause refusal.

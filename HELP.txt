@@ -1,5 +1,8 @@
-First30 VyOS Toolkit 0.1.0
-Target: installed VyOS 2026.11.26-0016-rolling generic amd64.
+First30 VyOS Toolkit 0.2.0
+Compatibility: installed VyOS Stream/rolling; native API and command checks.
+There is no exact-version gate. Includes 2026.03 Stream regression fixtures and
+source/API profiles for the latest reviewed rolling build plus ten predecessors.
+Latest reviewed rolling build: 2026.11.26-0016-rolling.
 
 From operational mode, run: sudo bash ./vy-start.sh
 Keep lib/ beside vy-start.sh. This is a Bash launcher with native Python 3 helpers;
@@ -36,7 +39,15 @@ stderr. --raw prints exact saved file bytes instead. Do not combine --raw with
 
 Menu:
   1 audit; 2 backup; 3 rotate; 4 sessions; 5 terminate; 6 SSH keys; 7 services;
-  8 restart; 9 TCP checks; 10 management; 11 logs; 12 help; 13 reboot; 14 default.
+  8 restart; 9 TCP checks; 10 management; 11 logs; 12 help; 13 reboot; 14 default;
+  15 native compatibility and saved-configuration checks.
+
+Preflight reports read/configuration, management, restart, termination and reboot
+capabilities separately. Missing or incompatible API signatures name the affected
+methods; required commands are checked without creating a candidate session.
+Archive reads support both the module function and ConfigMgmt method forms.
+Version names are descriptive; they do not override native checks or protection.
+The latest-reviewed label is documentation, not a requirement to upgrade VyOS.
 
 Most changes preview until --apply. An audit creates private recovery files and
 a report, but does not change router settings. Menu actions preview and ask before

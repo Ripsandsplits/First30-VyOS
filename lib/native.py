@@ -6,6 +6,7 @@ import copy
 import grp
 import hashlib
 import ipaddress
+import importlib
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,8 @@ import stat
 import subprocess
 import time
 
-from common import ToolError, TARGET, digest, get
+from common import ToolError, digest, get
+from compat import capability_report, revision_tree
 
 SERVICES = {
     "ssh": (["service", "ssh"], ["restart", "ssh"], "ssh.service"),
@@ -25,6 +27,14 @@ SERVICES = {
     "dhcp": (["service", "dhcp-server"], ["restart", "dhcp", "server"], "isc-kea-dhcp4-server.service"),
     "dhcpv6": (["service", "dhcpv6-server"], ["restart", "dhcpv6", "server"], "isc-kea-dhcp6-server.service"),
     "snmp": (["service", "snmp"], ["restart", "snmp"], "snmpd.service"),
+}
+
+SERVICE_UNITS = {
+    "ssh": ("ssh.service", "sshd.service"),
+    "dns": ("pdns-recursor.service", "recursor.service"),
+    "dhcp": ("isc-kea-dhcp4-server.service", "kea-dhcp4-server.service"),
+    "dhcpv6": ("isc-kea-dhcp6-server.service", "kea-dhcp6-server.service"),
+    "snmp": ("snmpd.service",),
 }
 
 
@@ -64,12 +74,9 @@ class Native:
         try:
             from vyos.config import Config
             from vyos.configtree import ConfigTree
-            from vyos.configsession import ConfigSession
-            from vyos.utils.commit import commit_in_progress
             from vyos.utils.boot import boot_configuration_complete
             from vyos.version import get_full_version_data
-            self.Config, self.ConfigTree, self.ConfigSession = Config, ConfigTree, ConfigSession
-            self.commit_in_progress = commit_in_progress
+            self.Config, self.ConfigTree = Config, ConfigTree
             if not boot_configuration_complete():
                 raise ToolError("VyOS has not finished applying its boot configuration.")
             self.version_data = get_full_version_data()
@@ -83,6 +90,30 @@ class Native:
         self.version = str(self.version_data.get("version", "unknown"))
         self.state_base = Path("/config").resolve() / "first30-vyos"
         self.boot_id = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        # Write-only APIs are optional at startup so read-only audits stay useful.
+        try:
+            self.ConfigSession = importlib.import_module("vyos.configsession").ConfigSession
+        except (ImportError, AttributeError):
+            self.ConfigSession = None
+        try:
+            self.commit_in_progress = importlib.import_module("vyos.utils.commit").commit_in_progress
+        except (ImportError, AttributeError):
+            self.commit_in_progress = None
+        try:
+            self.config_mgmt = importlib.import_module("vyos.config_mgmt")
+        except ImportError:
+            self.config_mgmt = None
+
+    def compatibility(self):
+        return capability_report(self.version, self.Config, self.ConfigTree,
+            self.ConfigSession, self.commit_in_progress, self.config_mgmt)
+
+    def require(self, feature):
+        status = self.compatibility()[feature]
+        if not status["available"]:
+            raise ToolError("This VyOS installation cannot run " + feature.replace("_", " ") +
+                            "; missing/incompatible: " + ", ".join(status["missing"]) +
+                            ". Run preflight for the capability report.")
 
     @contextlib.contextmanager
     def cfg_group(self):
@@ -146,8 +177,7 @@ class Native:
     def archive_digest(self):
         try:
             with self.cfg_group():
-                from vyos.config_mgmt import get_config_tree_revision
-                tree = get_config_tree_revision(0)
+                tree = revision_tree(self.config_mgmt, 0)
                 return digest(json.loads(tree.to_json()))
         except Exception:
             raise ToolError("Native revision 0 is unavailable; confirmed-commit recovery cannot be verified.") from None
@@ -171,8 +201,7 @@ class Native:
                 "entered": values.get("ActiveEnterTimestampMonotonic", "")}
 
     def check_mutation(self, configuration, allow_timer=False):
-        if self.version != TARGET:
-            raise ToolError(f"Changes target VyOS {TARGET}. This build is {self.version}; audit works, but adapt and test the adapter before applying changes.")
+        self.require("configuration_changes")
         if self.commit_in_progress():
             raise ToolError("A native configuration commit is in progress.")
         if not allow_timer and self.timer()["active"]:
@@ -184,6 +213,8 @@ class Native:
 
     def change(self, before, changes, save=False, minutes=None):
         self.check_mutation(before)
+        if minutes is not None:
+            self.require("management_trials")
         if not self.saved_matches_active():
             raise ToolError("Running and saved configuration differ. Review and save them in the native CLI before a toolkit change.")
         expected = apply_changes(before, changes)
@@ -245,12 +276,14 @@ class Native:
             os.environ.update(original_environment)
 
     def confirm(self):
+        self.require("management_trials")
         with self.cfg_group():
             self.run(["/usr/bin/config-mgmt", "confirm"], timeout=90)
         if self.timer()["active"]:
             raise ToolError("The native rollback timer did not stop.")
 
     def save(self, expected):
+        self.require("configuration_changes")
         if digest(self.read_active()) != expected or self.commit_in_progress():
             raise ToolError("Configuration changed before save. Use the native CLI to review and save.")
         session = None
@@ -271,6 +304,7 @@ class Native:
             raise ToolError("The confirmed configuration is active but saving was not verified.")
 
     def revert(self):
+        self.require("management_trials")
         with self.cfg_group():
             self.run(["/usr/bin/config-mgmt", "revert_soft"], timeout=180)
 
@@ -307,16 +341,27 @@ class Native:
             if configured is None:
                 continue
             vrf = get(configured, "vrf")
-            actual_unit = unit if not vrf else unit.removesuffix(".service") + "@" + str(vrf) + ".service"
-            result = self.run(["/usr/bin/systemctl", "show", actual_unit, "--no-pager",
-                               "--property=LoadState,ActiveState,SubState"], required=False)
-            props = dict(line.split("=", 1) for line in (result.stdout.splitlines() if result else []) if "=" in line)
+            loaded = []
+            for candidate in SERVICE_UNITS[key]:
+                actual = candidate if not vrf else candidate.removesuffix(".service") + "@" + str(vrf) + ".service"
+                response = self.run(["/usr/bin/systemctl", "show", actual, "--no-pager",
+                                     "--property=Id,LoadState,ActiveState,SubState"], required=False)
+                properties = dict(line.split("=", 1) for line in (response.stdout.splitlines() if response else []) if "=" in line)
+                if properties.get("LoadState") == "loaded":
+                    # Aliases such as ssh/sshd can refer to the same canonical unit.
+                    canonical = properties.get("Id") or actual
+                    if not any(existing[0] == canonical for existing in loaded):
+                        loaded.append((canonical, properties))
+            ambiguous = len(loaded) > 1
+            actual_unit, props = loaded[0] if loaded else (unit, {})
             rows.append({"key": key, "configured": "disable" not in configured,
                          "unit": actual_unit, "status": props.get("ActiveState", "unknown"),
-                         "loaded": props.get("LoadState") == "loaded", "vrf": vrf or "default"})
+                         "loaded": len(loaded) == 1, "ambiguous": ambiguous,
+                         "vrf": vrf or "default"})
         return rows
 
     def restart(self, key, configuration):
+        self.require("service_restart")
         if key not in SERVICES:
             raise ToolError("Choose a service key from services.")
         path, operation, unit = SERVICES[key]
@@ -324,7 +369,7 @@ class Native:
             raise ToolError("Service restart for a VRF needs a deployment-specific adapter.")
         self.run(["/opt/vyatta/bin/vyatta-op-cmd-wrapper", *operation], timeout=120)
         status = next((r for r in self.service_status(self.read_active()) if r["key"] == key), None)
-        if not status or status["status"] != "active":
+        if not status or not status["loaded"] or status["status"] != "active":
             raise ToolError("Restart attempted, but the service does not report active. Inspect native status and client availability.")
         return status
 
@@ -401,6 +446,7 @@ class Native:
         return rows
 
     def terminate(self, selected):
+        self.require("session_termination")
         rows = self.sessions()
         if not any(r["current"] for r in rows):
             raise ToolError("Cannot identify the operator's session; session termination is refused.")
@@ -466,4 +512,5 @@ class Native:
         return rows
 
     def reboot(self):
+        self.require("reboot")
         self.run(["/usr/bin/systemctl", "reboot"], timeout=20)

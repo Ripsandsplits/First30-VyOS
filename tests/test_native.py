@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from common import TARGET, ToolError, digest
 from native import Native, apply_changes
+from compat import capability_report
 from test_toolkit import baseline
 
 
@@ -41,6 +42,7 @@ class NativeAdapter(unittest.TestCase):
         self.native.saved_matches_active = lambda: self.saved == self.active
         class Config:
             def __init__(self, session_env=None): pass
+            def get_config_tree(self, effective=False): return None
             def get_config_dict(self, path, effective=False, **kwargs):
                 self_value = case.active if effective else case.candidate
                 return copy.deepcopy(self_value)
@@ -76,6 +78,18 @@ class NativeAdapter(unittest.TestCase):
                 case.calls.append("discard")
                 case.candidate = copy.deepcopy(case.active)
         self.native.Config, self.native.ConfigSession = Config, Session
+        class Tree:
+            def to_json(self): return "{}"
+            def to_string(self): return ""
+        class ConfigMgmt:
+            def get_config_tree_revision(self, number): return Tree()
+            def confirm(self): pass
+            def revert_soft(self): pass
+        self.native.ConfigTree = Tree
+        self.native.config_mgmt = SimpleNamespace(ConfigMgmt=ConfigMgmt)
+        self.native.compatibility = lambda: capability_report(self.native.version,
+            self.native.Config, self.native.ConfigTree, self.native.ConfigSession,
+            self.native.commit_in_progress, self.native.config_mgmt, executable=lambda path: True)
 
     def changes(self): return [("set", ["system", "host-name"], "new-lab")]
     def test_commit_then_save_and_cleanup(self):
