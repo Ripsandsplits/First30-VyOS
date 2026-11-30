@@ -1,0 +1,16 @@
+First30 VyOS Toolkit 0.1.0 validation
+Target: installed 2026.11.26-0016-rolling generic amd64
+Date: November 29, 2026 (America/Los_Angeles)
+
+104 automated tests passed under Python 3.13.5 on Linux.
+88 original behavior tests, 2 added policy/reboot behavior tests,
+13 production-adapter boundary tests, and 1 real PTY hidden-entry/menu test.
+Bash syntax and Python compilation passed.
+A real loopback TCP listener/closed-port check passed.
+Help and version run through the actual Bash launcher; non-router changes refuse.
+Current documentation/help contain no event-specific acronym references.
+
+Router state is simulated in automated tests. Native VyOS VM integration
+has not been verified. Follow docs/VALIDATION.md on your isolated clone.
+Official source review: vyos-1x f0610eafbe113c65256693bb5e08e171756c49ea.
+The exact source contents of the installed ISO have not been verified.

@@ -1,0 +1,76 @@
+First30 VyOS Toolkit 0.1.0
+Target: installed VyOS 2026.11.26-0016-rolling generic amd64.
+
+From operational mode, run: sudo bash ./vy-start.sh
+Keep lib/ beside vy-start.sh. This is a Bash launcher with native Python 3 helpers;
+it does not invoke PHP or require pip packages. Run help/version without root.
+The adapter sets the vyattacfg effective group for native configuration sessions.
+Do not run this inside another configuration session; pause other configuration edits.
+
+Commands (prefix each with sudo bash ./vy-start.sh):
+  preflight
+  audit [--prompt-default]
+  accounts [--prompt-default]
+  keys
+  backup [--apply]
+  rotate [--user NAME ...] [--defaults-only] [--prompt-default] [--apply]
+  sessions
+  sessions-kill (--session ID ... | --others) [--apply]
+  services
+  service-restart --service KEY [--apply]
+  check --tcp IP:PORT [--tcp [IPv6]:PORT ...] [--timeout SECONDS]
+  rollback-mode [--console-ready --apply]
+  management-stage --interface IFACE [--interface IFACE ...]
+      --allow CIDR [--allow CIDR ...] --ports 22,443 --minutes 3
+      [--console-ready --apply]
+  management-status
+  management-confirm --token TOKEN [--access-tested --apply]
+  management-rollback --token TOKEN [--apply]
+  logs [--list | --file FILE_KEY] [--raw]
+  reboot [--console-ready --apply]
+  menu | help | version
+
+Add --json to one individual command for one JSON result on stdout. Errors use
+stderr. --raw prints exact saved file bytes instead. Do not combine --raw with
+--json. No arguments opens the menu in a terminal; redirected runs default to audit.
+
+Menu:
+  1 audit; 2 backup; 3 rotate; 4 sessions; 5 terminate; 6 SSH keys; 7 services;
+  8 restart; 9 TCP checks; 10 management; 11 logs; 12 help; 13 reboot; 14 default.
+
+Most changes preview until --apply. An audit creates private recovery files and
+a report, but does not change router settings. Menu actions preview and ask before
+applying. Password entry is hidden and interactive. Menu 14 enters/clears a custom
+initial default; it remains only in the current process. Built-ins check empty,
+vyos, and the username against the local hash, without attempting authentication.
+
+Only enabled, unlocked, unexpired managed privileged accounts with matching
+configured/OS hashes are rotated. OS-only accounts, operator-only accounts,
+key-only accounts without a configured hash, and mismatched hashes require review.
+The configured operator role and actual OS privileged groups are both checked.
+Password changes do not revoke existing SSH keys or sessions.
+
+Management --apply IMMEDIATELY enforces a native confirmed-commit trial. First run
+rollback-mode --console-ready --apply to select reload recovery and retain at least
+10 commit revisions. The trial blocks unmatched sources on BOTH IP families for
+selected ingress interfaces/TCP ports addressed to the router. Allowed sources
+still pass through the existing input policy; forward/NAT policy is retained.
+There must be enough unused rule numbers before every existing input rule.
+VRF, VPP, zone-policy, remote-auth, HA/config-sync deployments require adaptation.
+Open a NEW allowed SSH connection after enforcement, with connection multiplexing
+disabled, then confirm before the timer expires. A console-origin trial requires
+your assertion that a fresh allowed remote login worked. Native reload recovery
+can reload/restart affected subsystems; it does not deliberately reboot here.
+
+All reports/action logs: /config/first30-vyos (root-only). Menu 11 formats JSON/
+JSONL as tables and uses a scrollable viewer. Keys from logs --list work with
+logs --file KEY. Private backups are deliberately excluded from the viewer.
+Use q to leave less. Config backups and shadow references contain credentials:
+keep them private and use only the native console recovery procedure in README.md.
+
+Exit status: 0 success/preview, 1 refusal/error, 2 failed TCP probe or bad CLI usage,
+130 cancellation. Failed native commits may leave changes active; inspect the
+running configuration, saved file, and action journal before retrying.
+
+Validation: automated native-API fixtures only; actual VyOS VM integration is
+not yet verified. Follow docs/VALIDATION.md before relying on mutating tools.
