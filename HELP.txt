@@ -1,4 +1,4 @@
-First30 VyOS Toolkit 0.2.2
+First30 VyOS Toolkit 0.3.0
 Compatibility: installed VyOS Stream/rolling; native API and command checks.
 There is no exact-version gate. Includes 2026.03 Stream regression fixtures and
 source/API profiles for the latest reviewed rolling build plus ten predecessors.
@@ -87,7 +87,7 @@ All reports/action logs: /config/first30-vyos (root-only). Menu 11 formats JSON/
 JSONL as tables and uses a scrollable viewer. Keys from logs --list work with
 logs --file KEY. Private backups are deliberately excluded from the viewer.
 Use q to leave less. Config backups and shadow references contain credentials:
-keep them private and use only the native console recovery procedure in README.md.
+keep them private. Use menu 16 or the native recovery procedure in README.md.
 
 Exit status: 0 success/preview, 1 refusal/error, 2 failed TCP probe or bad CLI usage,
 130 cancellation. Failed native commits may leave changes active; inspect the
@@ -95,3 +95,10 @@ running configuration, saved file, and action journal before retrying.
 
 Validation: automated native-API fixtures only; actual VyOS VM integration is
 not yet verified. Follow docs/VALIDATION.md before relying on mutating tools.
+
+Menu 16 opens encrypted backups and recovery. See RECOVERY.md.
+1 encrypt saved configuration, 2 encrypt a selected backup, 3 verify/preview,
+4 decrypt a private copy, 5 restore after typed confirmation, 0 back.
+Private directory is /config/first30-vyos/backups/recovery/
+Existing backups and the pre-restore safety copy stay in plaintext.
+Full restore commits and saves immediately. Keep the VM console open.

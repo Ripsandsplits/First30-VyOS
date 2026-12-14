@@ -1,7 +1,16 @@
-First30 VyOS Toolkit 0.2.2 validation
-Date: November 30, 2026 (America/Los_Angeles)
+First30 VyOS Toolkit 0.3.0 validation
+Date: December 13, 2026 (America/Los_Angeles)
 
-151 automated tests passed under Python 3.12.14 on Linux.
+176 automated tests passed under Python 3.12.16 on Linux.
+
+25 recovery tests exercise AES-GCM and PBKDF2 with Python cryptography,
+private files, stale state, incorrect passphrases, altered and truncated
+backups, chunk ordering, hidden entry routing, plaintext and encrypted
+recovery, menu cancellation, safety copies and native session stubs.
+Production-cost round trips were tested. Repeated negative fixtures reduce
+the work factor for speed. Native load, commit and save use simulated APIs.
+No live configuration was loaded or changed.
+
 Includes the prior 132 checks plus 19 session-inventory regression checks:
 two who/utmp records with only one logind record, UID 1002, merged detection,
 sudo pseudo-terminal ancestry, missing accounting/leader processes, PID reuse,

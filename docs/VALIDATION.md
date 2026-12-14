@@ -8,6 +8,7 @@ The implementation has automated tests on Linux using simulated router state and
 
 | Area | Evidence |
 |---|---|
+| Backup recovery | Real AES-GCM and PBKDF2, private copy, tag failures, link refusal, menu selection, rollback copy, native candidate comparison and simulated commit/save |
 | Native transaction adapter | Group context, clean candidate, exact planned diff, stale/unsaved refusal, commit then save, confirmed-commit preparation then actual commit, timer check, cleanup/environment restoration, partial-commit and save failures |
 | Accounts | Built-in and supplied default checks, operator roles and actual sudo membership, locked/disabled/expired exclusion, OS-only and key-only exclusions, hash consistency, explicit-user validation |
 | Password entry | New-password confirmation and length, local crypt verification, no plaintext in report/journal, real PTY echo suppression for supplied default, clear/exit behavior |
@@ -91,6 +92,10 @@ If the timer does not arm or expiry does not restore policy, stop here and resto
 3. Open a genuinely new connection with `ssh -o ControlMaster=no -o ControlPath=none USER@ROUTER`. Verify access and confirm well before the deadline with the printed token and `--access-tested --apply`.
 4. Verify the native timer stopped, the running and saved configurations match, and the state says `confirmed`. Reboot deliberately and verify the selected policy persisted.
 5. On another clean trial, test explicit `management-rollback`. Verify baseline restoration and cancellation of the old timer. Do not make unrelated native edits while a trial is active.
+
+## F. Encrypt and recover
+
+Follow the [menu 16 VM exercise](../RECOVERY.md#practice-on-a-disposable-clone). Check the installed system Python for `cryptography`, verify the two configuration sources and confirm that the native loader rejects incompatible inputs. Use a disposable clone to test a full commit and save.
 
 ## Remaining limitations
 

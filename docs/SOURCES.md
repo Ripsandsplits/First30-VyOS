@@ -56,3 +56,7 @@ The rolling login guide broadly describes local users as administrative; the rev
 - [GNU Coreutils: who](https://www.gnu.org/software/coreutils/manual/html_node/who-invocation.html) describes login accounting and `-u` output, including the login process ID. The adapter merges these records even when logind returns a nonempty but incomplete list.
 - [systemd pam_systemd](https://www.freedesktop.org/software/systemd/man/257/pam_systemd.html) documents PAM session registration with logind. utmp and logind are distinct evidence sources; their inventories can differ.
 - [Linux man-pages: proc_pid_stat](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html) defines parent/session IDs, controlling terminal and process start time. The probe uses these fields for ancestry and process identity; unregistered fallback entries are never sent to automatic termination.
+
+## Encrypted backup recovery
+
+The [VyOS package dependencies](https://github.com/vyos/vyos-1x/blob/f0610eafbe113c65256693bb5e08e171756c49ea/debian/control) include `python3-cryptography` at the reviewed revision. [ConfigSourceTree](https://github.com/vyos/vyos-1x/blob/f0610eafbe113c65256693bb5e08e171756c49ea/python/vyos/configsource.py) and [ConfigSession.load_config](https://github.com/vyos/vyos-1x/blob/f0610eafbe113c65256693bb5e08e171756c49ea/python/vyos/configsession.py) support offline parsing and native candidate loading. These capabilities are checked when used. Check the installed image before relying on them.

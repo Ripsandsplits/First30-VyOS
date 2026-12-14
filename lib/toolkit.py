@@ -22,6 +22,7 @@ from common import (Passwords, Presentation, Store, VERSION, ToolError,
                     as_list, clean, digest, get, now)
 from native import Native, SERVICES, apply_changes, read_private_system_file
 from compat import LATEST_REVIEWED
+from recovery import recovery_menu
 
 
 def secret(prompt):
@@ -780,6 +781,7 @@ class App:
  13) Reboot
  14) Set or clear provided default password
  15) Check native compatibility and saved configuration
+ 16) Encrypt, verify or recover backups
   0) Exit""")
                 choice = input("Select: ").strip()
                 if choice == "0":
@@ -787,6 +789,11 @@ class App:
                 try:
                     if choice in ("1", "4", "6", "7", "15"):
                         self.page(self.invoke([{"1": "audit", "4": "sessions", "6": "keys", "7": "services", "15": "preflight"}[choice]]))
+                    elif choice == "16":
+                        try:
+                            recovery_menu(self)
+                        except OSError:
+                            raise ToolError("Recovery file access failed. Check permissions, free space and the action log.") from None
                     elif choice == "2":
                         self.menu_action(["backup"])
                     elif choice == "3":

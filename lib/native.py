@@ -16,6 +16,7 @@ import socket
 import stat
 import subprocess
 import time
+import tempfile
 
 from common import ToolError, digest, get
 from compat import capability_report, revision_tree
@@ -211,13 +212,37 @@ class Native:
         if get(configuration, "system", "login", "radius") or get(configuration, "system", "login", "tacacs"):
             raise ToolError("Remote authentication is configured; review its interaction before applying local changes.")
 
-    def change(self, before, changes, save=False, minutes=None):
+    def parse_backup(self, data):
+        """Build the same native dictionary used by read_active, off-session."""
+        if not data or len(data) > 16 * 1024 * 1024 or b"\0" in data:
+            raise ToolError("Invalid backup size or encoding.")
+        try:
+            from vyos.configsource import ConfigSourceTree
+            with self.cfg_group():
+                tree = self.ConfigTree(data.decode("utf-8"))
+                source = ConfigSourceTree(tree, tree)
+                return dict(self.Config(config_source=source).get_config_dict([], effective=True,
+                            get_first_key=True, no_tag_node_value_mangle=True))
+        except ImportError:
+            raise ToolError("This build lacks ConfigSourceTree. Decrypt privately and use native recovery.") from None
+        except Exception:
+            raise ToolError("Native parsing failed. Use a trusted same-build VyOS configuration.") from None
+
+    def change(self, before, changes, save=False, minutes=None, *, restore=None):
         self.check_mutation(before)
         if minutes is not None:
             self.require("management_trials")
         if not self.saved_matches_active():
             raise ToolError("Running and saved configuration differ. Review and save them in the native CLI before a toolkit change.")
-        expected = apply_changes(before, changes)
+        if restore is not None:
+            data, expected, boot_hash = restore
+            if changes or minutes is not None or not save or not callable(getattr(self.ConfigSession, "load_config", None)):
+                raise ToolError("Full recovery requires a compatible native load_config session and commit/save.")
+            self.check_mutation(expected)
+            if digest(self.parse_backup(data)) != digest(expected) or self.boot_digest() != boot_hash:
+                raise ToolError("Backup or saved configuration changed after preview.")
+        else:
+            expected = apply_changes(before, changes)
         session = None
         original_environment = os.environ.copy()
         try:
@@ -227,6 +252,12 @@ class Native:
                 candidate = self.Config(session_env=env)
                 if candidate.session_changed() or digest(self.read_active()) != digest(before):
                     raise ToolError("Configuration changed during planning, or the new native session is not clean.")
+                if restore is not None:
+                    # Private staging for native loadFile only, never an edit to config.boot.
+                    with tempfile.NamedTemporaryFile(dir=self.state_base, prefix=".restore-", suffix=".boot") as fp:
+                        fp.write(data)
+                        fp.flush()
+                        session.load_config(fp.name)
                 for operation, path, value in changes:
                     if operation == "set":
                         session.set(path, value)
@@ -238,6 +269,10 @@ class Native:
                     raise ToolError("The native candidate contains unexpected changes; nothing was committed.")
                 if digest(self.read_active()) != digest(before) or self.commit_in_progress():
                     raise ToolError("Another configuration edit occurred; nothing was committed.")
+                if restore is not None:
+                    self.check_mutation(before)
+                    if self.boot_digest() != boot_hash:
+                        raise ToolError("Saved configuration changed before commit.")
                 if minutes is not None:
                     # Same sequence as VyOS's own HTTP API, not just commit_confirm().
                     env["IN_COMMIT_CONFIRM"] = "t"
@@ -256,6 +291,8 @@ class Native:
                 if minutes is not None and not self.timer()["active"]:
                     raise ToolError("Changes may be active without a rollback timer. Keep the console open and roll back immediately.")
                 if save:
+                    if restore is not None and self.boot_digest() != boot_hash:
+                        raise ToolError("Configuration is active but another writer changed config.boot. Verify before saving.")
                     session.save_config("/config/config.boot")
                     if not self.saved_matches_active():
                         raise ToolError("Changes are active, but saving was not verified. Recover using the native CLI.")

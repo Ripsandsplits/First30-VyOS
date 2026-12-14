@@ -1,10 +1,12 @@
-# First30 VyOS Toolkit 0.2.2
+# First30 VyOS Toolkit 0.3.0
+
+Open **menu 16** for [encrypted backups and configuration recovery](RECOVERY.md). Use **1** in that submenu to create an encrypted copy, then **3** to verify it. Existing plaintext backups remain in place.
 
 An interactive administration toolkit for **installed VyOS Stream and rolling builds with compatible native APIs**, including the `2026.03` version format. It provides an opening audit, protected recovery backups, local password rotation, selective session termination, selected service restarts, TCP checks, timed management restrictions, and a report viewer. Output defaults to readable tables.
 
 **Compatibility:** version strings do not gate changes. `preflight` checks the native API signatures, archive interface and commands required by each feature. It reports missing capabilities and refuses the affected operation. Public source/API profiles were checked for the latest published rolling release, `2026.11.26-0016-rolling`, and ten preceding releases; `2026.03` Stream behavior and legacy API variants have regression fixtures. See [the build matrix](docs/COMPATIBILITY.md). It has **not been integration-tested on live VyOS VMs**. Complete [the VM smoke test](docs/VALIDATION.md) on a disposable clone before relying on changes.
 
-The shell launcher uses the router's native Python 3 installation, standard-library modules, `libcrypt`, and VyOS configuration APIs. It does not invoke PHP, install software, or require pip. Local administrative access and UID 0 are required for OS inventory and changes. Persistent changes use native configuration sessions/commit/save; generated OS account, SSH, service, and firewall files are not edited by this toolkit.
+The shell launcher uses the router's native Python 3 installation, standard-library modules, `libcrypt`, and VyOS configuration APIs. Encrypted backups additionally use the system Python `cryptography` module. It does not invoke PHP, install software, or require pip. Local administrative access and UID 0 are required for OS inventory and changes. Persistent changes use native configuration sessions/commit/save; generated OS account, SSH, service, and firewall files are not edited by this toolkit.
 
 ## Contents
 
@@ -15,8 +17,10 @@ The shell launcher uses the router's native Python 3 installation, standard-libr
 | `lib/common.py` | Tables, native hash checks, private storage and locking |
 | `lib/compat.py` | Non-mutating API/command probes and archive compatibility |
 | `lib/native.py` | VyOS configuration, OS, service and session adapter |
+| `lib/recovery.py` | Encrypted backup files, private decryption and restore confirmation |
 | `lib/sessions.py` | Merged logind/utmp inventory and process identity checks |
 | `lib/toolkit.py` | Tools, command parser, menu, transaction journal |
+| [RECOVERY.md](RECOVERY.md) | Backup and recovery workflow with VM checks |
 | `HELP.txt` | Offline command reference |
 | `docs/VALIDATION.md` | Automated coverage and VM smoke test |
 | `docs/COMPATIBILITY.md` | Reviewed builds, runtime checks and upgrade instructions |
@@ -31,7 +35,7 @@ Install your [Stream](https://vyos.io/vyos-stream) or [rolling](https://vyos.io/
 
 Establish normal IP addressing, an administrative login, and any required SSH access using the native CLI. Example addresses in this guide are documentation addresses: replace `192.0.2.1` with your router and `192.0.2.10` with your workstation/source as the router sees it. Download/transfer files before disconnecting an update network. Take a clean powered-off VM checkpoint.
 
-The toolkit does not readdress interfaces, create NAT/DHCP/DNS service configurations, prove hypervisor isolation, or take hypervisor snapshots.
+A full configuration restore can change interface addresses, NAT, DHCP and DNS settings. The toolkit cannot verify hypervisor isolation or take VM checkpoints.
 
 ## 2. Copy and install the complete folder
 
@@ -99,6 +103,7 @@ sudo bash ./vy-start.sh
 | 13 | Reboot, requiring `REBOOT` confirmation |
 | 14 | Enter or clear a provided default password |
 | 15 | Check native API compatibility and saved configuration |
+| 16 | Encrypt, verify, decrypt or restore a backup |
 | 0 | Exit and forget the provided default |
 
 The menu uses the same command handlers as direct commands. Changes preview and ask before applying. It holds no toolkit operation lock while waiting at ordinary menu prompts. Native rollback timers operate independently of the menu and the originating SSH process. An audit saves files but does not alter router configuration.
@@ -254,6 +259,8 @@ TCP checks accept literal IP addresses, up to 32 endpoints, with a timeout up to
 
 ## 9. Console recovery
 
+Use [menu 16](RECOVERY.md) to recover a private copy or restore a complete configuration. Option 5 in that submenu commits and saves the selected configuration after explicit confirmation. It may interrupt traffic immediately. The following native procedure is available for manual recovery.
+
 Prefer reverting the clean VM checkpoint if the practice system's integrity is uncertain. For configuration recovery on the same VyOS image:
 
 1. Open the hypervisor console and inspect `management-status` and the native rollback timer. Let a valid pending native reload finish before starting another recovery transaction, or deliberately use the toolkit's verified rollback command.
@@ -266,7 +273,7 @@ The backup cannot prove the router was clean before it was taken. A configuratio
 
 ## 10. Run the local automated checks
 
-On Linux with Python 3, Bash and libcrypt:
+Run on Linux with Python 3, the Python `cryptography` package, Bash and libcrypt.
 
 ```bash
 python3 -B -m unittest discover -s tests -v
